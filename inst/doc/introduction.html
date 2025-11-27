@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<meta name="author" content="Thomas Tarler" />
+
+<meta name="date" content="2025-11-23" />
+
+<title>Introduction to tidydp: Tidy Differential Privacy</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">Introduction to tidydp: Tidy Differential
+Privacy</h1>
+<h4 class="author">Thomas Tarler</h4>
+<h4 class="date">2025-11-23</h4>
+
+
+
+<div id="what-is-differential-privacy" class="section level2">
+<h2>What is Differential Privacy?</h2>
+<p>Differential privacy is a rigorous mathematical framework for
+protecting individual privacy while sharing aggregate information about
+a dataset. It provides formal guarantees that the presence or absence of
+any single individual in a dataset has minimal impact on the results of
+statistical queries.</p>
+<div id="key-concepts" class="section level3">
+<h3>Key Concepts</h3>
+<p><strong>Privacy Parameters:</strong></p>
+<ul>
+<li><strong>epsilon (ε)</strong>: The privacy budget. Smaller values
+provide stronger privacy but add more noise. Typical values range from
+0.01 (very private) to 10 (less private).</li>
+<li><strong>delta (δ)</strong>: The probability that the privacy
+guarantee fails. Usually set to a very small value like 1e-5 or
+1e-6.</li>
+</ul>
+<p><strong>Privacy Mechanisms:</strong></p>
+<ul>
+<li><strong>Laplace Mechanism</strong>: Adds noise from the Laplace
+distribution. Provides pure ε-differential privacy (δ = 0).</li>
+<li><strong>Gaussian Mechanism</strong>: Adds noise from the Gaussian
+(normal) distribution. Provides (ε, δ)-differential privacy.</li>
+</ul>
+</div>
+</div>
+<div id="installation" class="section level2">
+<h2>Installation</h2>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="co"># Install from CRAN (when available)</span></span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="fu">install.packages</span>(<span class="st">&quot;tidydp&quot;</span>)</span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="co"># Or install development version from GitHub</span></span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a>devtools<span class="sc">::</span><span class="fu">install_github</span>(<span class="st">&quot;ttarler/tidydp&quot;</span>)</span></code></pre></div>
+</div>
+<div id="getting-started" class="section level2">
+<h2>Getting Started</h2>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">library</span>(tidydp)</span></code></pre></div>
+<div id="basic-example-adding-noise-to-data" class="section level3">
+<h3>Basic Example: Adding Noise to Data</h3>
+<p>The most straightforward use case is adding differentially private
+noise to columns in a data frame:</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="co"># Create sample data</span></span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>employee_data <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>  <span class="at">name =</span> <span class="fu">c</span>(<span class="st">&quot;Alice&quot;</span>, <span class="st">&quot;Bob&quot;</span>, <span class="st">&quot;Charlie&quot;</span>, <span class="st">&quot;Diana&quot;</span>, <span class="st">&quot;Eve&quot;</span>),</span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>  <span class="at">age =</span> <span class="fu">c</span>(<span class="dv">28</span>, <span class="dv">35</span>, <span class="dv">42</span>, <span class="dv">31</span>, <span class="dv">38</span>),</span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>  <span class="at">salary =</span> <span class="fu">c</span>(<span class="dv">65000</span>, <span class="dv">75000</span>, <span class="dv">85000</span>, <span class="dv">70000</span>, <span class="dv">80000</span>)</span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a>)</span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a></span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a><span class="co"># View original data</span></span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a><span class="fu">head</span>(employee_data)</span>
+<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a><span class="co">#&gt;      name age salary</span></span>
+<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a><span class="co">#&gt; 1   Alice  28  65000</span></span>
+<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a><span class="co">#&gt; 2     Bob  35  75000</span></span>
+<span id="cb3-13"><a href="#cb3-13" tabindex="-1"></a><span class="co">#&gt; 3 Charlie  42  85000</span></span>
+<span id="cb3-14"><a href="#cb3-14" tabindex="-1"></a><span class="co">#&gt; 4   Diana  31  70000</span></span>
+<span id="cb3-15"><a href="#cb3-15" tabindex="-1"></a><span class="co">#&gt; 5     Eve  38  80000</span></span>
+<span id="cb3-16"><a href="#cb3-16" tabindex="-1"></a></span>
+<span id="cb3-17"><a href="#cb3-17" tabindex="-1"></a><span class="co"># Add differential privacy noise</span></span>
+<span id="cb3-18"><a href="#cb3-18" tabindex="-1"></a>private_data <span class="ot">&lt;-</span> employee_data <span class="sc">%&gt;%</span></span>
+<span id="cb3-19"><a href="#cb3-19" tabindex="-1"></a>  <span class="fu">dp_add_noise</span>(</span>
+<span id="cb3-20"><a href="#cb3-20" tabindex="-1"></a>    <span class="at">columns =</span> <span class="fu">c</span>(<span class="st">&quot;age&quot;</span>, <span class="st">&quot;salary&quot;</span>),</span>
+<span id="cb3-21"><a href="#cb3-21" tabindex="-1"></a>    <span class="at">epsilon =</span> <span class="fl">0.5</span>,</span>
+<span id="cb3-22"><a href="#cb3-22" tabindex="-1"></a>    <span class="at">lower =</span> <span class="fu">c</span>(<span class="at">age =</span> <span class="dv">22</span>, <span class="at">salary =</span> <span class="dv">50000</span>),</span>
+<span id="cb3-23"><a href="#cb3-23" tabindex="-1"></a>    <span class="at">upper =</span> <span class="fu">c</span>(<span class="at">age =</span> <span class="dv">65</span>, <span class="at">salary =</span> <span class="dv">150000</span>)</span>
+<span id="cb3-24"><a href="#cb3-24" tabindex="-1"></a>  )</span>
+<span id="cb3-25"><a href="#cb3-25" tabindex="-1"></a></span>
+<span id="cb3-26"><a href="#cb3-26" tabindex="-1"></a><span class="co"># View privatized data</span></span>
+<span id="cb3-27"><a href="#cb3-27" tabindex="-1"></a><span class="fu">head</span>(private_data)</span>
+<span id="cb3-28"><a href="#cb3-28" tabindex="-1"></a><span class="co">#&gt;      name       age     salary</span></span>
+<span id="cb3-29"><a href="#cb3-29" tabindex="-1"></a><span class="co">#&gt; 1   Alice -19.56794 -414130.96</span></span>
+<span id="cb3-30"><a href="#cb3-30" tabindex="-1"></a><span class="co">#&gt; 2     Bob 108.91375   86570.53</span></span>
+<span id="cb3-31"><a href="#cb3-31" tabindex="-1"></a><span class="co">#&gt; 3 Charlie  24.71835  392272.89</span></span>
+<span id="cb3-32"><a href="#cb3-32" tabindex="-1"></a><span class="co">#&gt; 4   Diana 155.92213   91710.91</span></span>
+<span id="cb3-33"><a href="#cb3-33" tabindex="-1"></a><span class="co">#&gt; 5     Eve 221.01506   61846.38</span></span></code></pre></div>
+<p>Notice how the numeric columns now have noise added while preserving
+the names column.</p>
+</div>
+</div>
+<div id="core-functions" class="section level2">
+<h2>Core Functions</h2>
+<div id="differentially-private-counting" class="section level3">
+<h3>Differentially Private Counting</h3>
+<p>Count the number of records with privacy guarantees:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a><span class="co"># Create sample data</span></span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a>city_data <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a>  <span class="at">city =</span> <span class="fu">rep</span>(<span class="fu">c</span>(<span class="st">&quot;New York&quot;</span>, <span class="st">&quot;Los Angeles&quot;</span>, <span class="st">&quot;Chicago&quot;</span>), <span class="fu">c</span>(<span class="dv">150</span>, <span class="dv">120</span>, <span class="dv">80</span>)),</span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>  <span class="at">category =</span> <span class="fu">sample</span>(<span class="fu">c</span>(<span class="st">&quot;A&quot;</span>, <span class="st">&quot;B&quot;</span>, <span class="st">&quot;C&quot;</span>), <span class="dv">350</span>, <span class="at">replace =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>)</span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a></span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a><span class="co"># Overall count</span></span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a>overall_count <span class="ot">&lt;-</span> city_data <span class="sc">%&gt;%</span></span>
+<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a>  <span class="fu">dp_count</span>(<span class="at">epsilon =</span> <span class="fl">0.1</span>)</span>
+<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a><span class="fu">print</span>(overall_count)</span>
+<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a><span class="co">#&gt;   count</span></span>
+<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a><span class="co">#&gt; 1   343</span></span>
+<span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a></span>
+<span id="cb4-14"><a href="#cb4-14" tabindex="-1"></a><span class="co"># Grouped count by city</span></span>
+<span id="cb4-15"><a href="#cb4-15" tabindex="-1"></a>city_counts <span class="ot">&lt;-</span> city_data <span class="sc">%&gt;%</span></span>
+<span id="cb4-16"><a href="#cb4-16" tabindex="-1"></a>  <span class="fu">dp_count</span>(<span class="at">epsilon =</span> <span class="fl">0.1</span>, <span class="at">group_by =</span> <span class="st">&quot;city&quot;</span>)</span>
+<span id="cb4-17"><a href="#cb4-17" tabindex="-1"></a><span class="fu">print</span>(city_counts)</span>
+<span id="cb4-18"><a href="#cb4-18" tabindex="-1"></a><span class="co">#&gt;          city count</span></span>
+<span id="cb4-19"><a href="#cb4-19" tabindex="-1"></a><span class="co">#&gt; 1     Chicago    95</span></span>
+<span id="cb4-20"><a href="#cb4-20" tabindex="-1"></a><span class="co">#&gt; 2 Los Angeles   130</span></span>
+<span id="cb4-21"><a href="#cb4-21" tabindex="-1"></a><span class="co">#&gt; 3    New York   157</span></span>
+<span id="cb4-22"><a href="#cb4-22" tabindex="-1"></a></span>
+<span id="cb4-23"><a href="#cb4-23" tabindex="-1"></a><span class="co"># Count by multiple groups</span></span>
+<span id="cb4-24"><a href="#cb4-24" tabindex="-1"></a>city_category_counts <span class="ot">&lt;-</span> city_data <span class="sc">%&gt;%</span></span>
+<span id="cb4-25"><a href="#cb4-25" tabindex="-1"></a>  <span class="fu">dp_count</span>(<span class="at">epsilon =</span> <span class="fl">0.1</span>, <span class="at">group_by =</span> <span class="fu">c</span>(<span class="st">&quot;city&quot;</span>, <span class="st">&quot;category&quot;</span>))</span>
+<span id="cb4-26"><a href="#cb4-26" tabindex="-1"></a><span class="fu">head</span>(city_category_counts)</span>
+<span id="cb4-27"><a href="#cb4-27" tabindex="-1"></a><span class="co">#&gt;          city category count</span></span>
+<span id="cb4-28"><a href="#cb4-28" tabindex="-1"></a><span class="co">#&gt; 1     Chicago        A    15</span></span>
+<span id="cb4-29"><a href="#cb4-29" tabindex="-1"></a><span class="co">#&gt; 2 Los Angeles        A    43</span></span>
+<span id="cb4-30"><a href="#cb4-30" tabindex="-1"></a><span class="co">#&gt; 3    New York        A    74</span></span>
+<span id="cb4-31"><a href="#cb4-31" tabindex="-1"></a><span class="co">#&gt; 4     Chicago        B    26</span></span>
+<span id="cb4-32"><a href="#cb4-32" tabindex="-1"></a><span class="co">#&gt; 5 Los Angeles        B    35</span></span>
+<span id="cb4-33"><a href="#cb4-33" tabindex="-1"></a><span class="co">#&gt; 6    New York        B    42</span></span></code></pre></div>
+</div>
+<div id="differentially-private-mean" class="section level3">
+<h3>Differentially Private Mean</h3>
+<p>Compute private averages:</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a><span class="co"># Create sample data</span></span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>income_data <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>  <span class="at">region =</span> <span class="fu">rep</span>(<span class="fu">c</span>(<span class="st">&quot;North&quot;</span>, <span class="st">&quot;South&quot;</span>, <span class="st">&quot;East&quot;</span>, <span class="st">&quot;West&quot;</span>), <span class="at">each =</span> <span class="dv">100</span>),</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>  <span class="at">income =</span> <span class="fu">c</span>(</span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>    <span class="fu">rnorm</span>(<span class="dv">100</span>, <span class="at">mean =</span> <span class="dv">60000</span>, <span class="at">sd =</span> <span class="dv">15000</span>),</span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>    <span class="fu">rnorm</span>(<span class="dv">100</span>, <span class="at">mean =</span> <span class="dv">55000</span>, <span class="at">sd =</span> <span class="dv">12000</span>),</span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a>    <span class="fu">rnorm</span>(<span class="dv">100</span>, <span class="at">mean =</span> <span class="dv">65000</span>, <span class="at">sd =</span> <span class="dv">18000</span>),</span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a>    <span class="fu">rnorm</span>(<span class="dv">100</span>, <span class="at">mean =</span> <span class="dv">58000</span>, <span class="at">sd =</span> <span class="dv">14000</span>)</span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a>  )</span>
+<span id="cb5-10"><a href="#cb5-10" tabindex="-1"></a>)</span>
+<span id="cb5-11"><a href="#cb5-11" tabindex="-1"></a></span>
+<span id="cb5-12"><a href="#cb5-12" tabindex="-1"></a><span class="co"># Overall mean income</span></span>
+<span id="cb5-13"><a href="#cb5-13" tabindex="-1"></a>avg_income <span class="ot">&lt;-</span> income_data <span class="sc">%&gt;%</span></span>
+<span id="cb5-14"><a href="#cb5-14" tabindex="-1"></a>  <span class="fu">dp_mean</span>(</span>
+<span id="cb5-15"><a href="#cb5-15" tabindex="-1"></a>    <span class="st">&quot;income&quot;</span>,</span>
+<span id="cb5-16"><a href="#cb5-16" tabindex="-1"></a>    <span class="at">epsilon =</span> <span class="fl">0.2</span>,</span>
+<span id="cb5-17"><a href="#cb5-17" tabindex="-1"></a>    <span class="at">lower =</span> <span class="dv">20000</span>,</span>
+<span id="cb5-18"><a href="#cb5-18" tabindex="-1"></a>    <span class="at">upper =</span> <span class="dv">150000</span></span>
+<span id="cb5-19"><a href="#cb5-19" tabindex="-1"></a>  )</span>
+<span id="cb5-20"><a href="#cb5-20" tabindex="-1"></a><span class="fu">print</span>(avg_income)</span>
+<span id="cb5-21"><a href="#cb5-21" tabindex="-1"></a><span class="co">#&gt;   income_mean</span></span>
+<span id="cb5-22"><a href="#cb5-22" tabindex="-1"></a><span class="co">#&gt; 1    61648.21</span></span>
+<span id="cb5-23"><a href="#cb5-23" tabindex="-1"></a></span>
+<span id="cb5-24"><a href="#cb5-24" tabindex="-1"></a><span class="co"># Mean by region</span></span>
+<span id="cb5-25"><a href="#cb5-25" tabindex="-1"></a>regional_avg <span class="ot">&lt;-</span> income_data <span class="sc">%&gt;%</span></span>
+<span id="cb5-26"><a href="#cb5-26" tabindex="-1"></a>  <span class="fu">dp_mean</span>(</span>
+<span id="cb5-27"><a href="#cb5-27" tabindex="-1"></a>    <span class="st">&quot;income&quot;</span>,</span>
+<span id="cb5-28"><a href="#cb5-28" tabindex="-1"></a>    <span class="at">epsilon =</span> <span class="fl">0.2</span>,</span>
+<span id="cb5-29"><a href="#cb5-29" tabindex="-1"></a>    <span class="at">lower =</span> <span class="dv">20000</span>,</span>
+<span id="cb5-30"><a href="#cb5-30" tabindex="-1"></a>    <span class="at">upper =</span> <span class="dv">150000</span>,</span>
+<span id="cb5-31"><a href="#cb5-31" tabindex="-1"></a>    <span class="at">group_by =</span> <span class="st">&quot;region&quot;</span></span>
+<span id="cb5-32"><a href="#cb5-32" tabindex="-1"></a>  )</span>
+<span id="cb5-33"><a href="#cb5-33" tabindex="-1"></a><span class="fu">print</span>(regional_avg)</span>
+<span id="cb5-34"><a href="#cb5-34" tabindex="-1"></a><span class="co">#&gt;   region income_mean</span></span>
+<span id="cb5-35"><a href="#cb5-35" tabindex="-1"></a><span class="co">#&gt; 1   East    51274.24</span></span>
+<span id="cb5-36"><a href="#cb5-36" tabindex="-1"></a><span class="co">#&gt; 2  North    78910.84</span></span>
+<span id="cb5-37"><a href="#cb5-37" tabindex="-1"></a><span class="co">#&gt; 3  South    33916.84</span></span>
+<span id="cb5-38"><a href="#cb5-38" tabindex="-1"></a><span class="co">#&gt; 4   West    61293.99</span></span></code></pre></div>
+</div>
+<div id="differentially-private-sum" class="section level3">
+<h3>Differentially Private Sum</h3>
+<p>Compute private totals:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a><span class="co"># Create sales data</span></span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>sales_data <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>  <span class="at">store =</span> <span class="fu">rep</span>(<span class="fu">c</span>(<span class="st">&quot;Store A&quot;</span>, <span class="st">&quot;Store B&quot;</span>, <span class="st">&quot;Store C&quot;</span>), <span class="at">each =</span> <span class="dv">50</span>),</span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>  <span class="at">sales =</span> <span class="fu">c</span>(</span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a>    <span class="fu">rpois</span>(<span class="dv">50</span>, <span class="at">lambda =</span> <span class="dv">1000</span>),</span>
+<span id="cb6-6"><a href="#cb6-6" tabindex="-1"></a>    <span class="fu">rpois</span>(<span class="dv">50</span>, <span class="at">lambda =</span> <span class="dv">1200</span>),</span>
+<span id="cb6-7"><a href="#cb6-7" tabindex="-1"></a>    <span class="fu">rpois</span>(<span class="dv">50</span>, <span class="at">lambda =</span> <span class="dv">900</span>)</span>
+<span id="cb6-8"><a href="#cb6-8" tabindex="-1"></a>  )</span>
+<span id="cb6-9"><a href="#cb6-9" tabindex="-1"></a>)</span>
+<span id="cb6-10"><a href="#cb6-10" tabindex="-1"></a></span>
+<span id="cb6-11"><a href="#cb6-11" tabindex="-1"></a><span class="co"># Total sales by store</span></span>
+<span id="cb6-12"><a href="#cb6-12" tabindex="-1"></a>store_totals <span class="ot">&lt;-</span> sales_data <span class="sc">%&gt;%</span></span>
+<span id="cb6-13"><a href="#cb6-13" tabindex="-1"></a>  <span class="fu">dp_sum</span>(</span>
+<span id="cb6-14"><a href="#cb6-14" tabindex="-1"></a>    <span class="st">&quot;sales&quot;</span>,</span>
+<span id="cb6-15"><a href="#cb6-15" tabindex="-1"></a>    <span class="at">epsilon =</span> <span class="fl">0.3</span>,</span>
+<span id="cb6-16"><a href="#cb6-16" tabindex="-1"></a>    <span class="at">lower =</span> <span class="dv">0</span>,</span>
+<span id="cb6-17"><a href="#cb6-17" tabindex="-1"></a>    <span class="at">upper =</span> <span class="dv">5000</span>,</span>
+<span id="cb6-18"><a href="#cb6-18" tabindex="-1"></a>    <span class="at">group_by =</span> <span class="st">&quot;store&quot;</span></span>
+<span id="cb6-19"><a href="#cb6-19" tabindex="-1"></a>  )</span>
+<span id="cb6-20"><a href="#cb6-20" tabindex="-1"></a><span class="fu">print</span>(store_totals)</span>
+<span id="cb6-21"><a href="#cb6-21" tabindex="-1"></a><span class="co">#&gt;     store sales_sum</span></span>
+<span id="cb6-22"><a href="#cb6-22" tabindex="-1"></a><span class="co">#&gt; 1 Store A  74639.31</span></span>
+<span id="cb6-23"><a href="#cb6-23" tabindex="-1"></a><span class="co">#&gt; 2 Store B  28654.55</span></span>
+<span id="cb6-24"><a href="#cb6-24" tabindex="-1"></a><span class="co">#&gt; 3 Store C  58905.43</span></span></code></pre></div>
+</div>
+</div>
+<div id="privacy-budget-management" class="section level2">
+<h2>Privacy Budget Management</h2>
+<p>When performing multiple queries on the same dataset, you need to
+track your total privacy expenditure using a privacy budget:</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="co"># Create a privacy budget</span></span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a>budget <span class="ot">&lt;-</span> <span class="fu">new_privacy_budget</span>(</span>
+<span id="cb7-3"><a href="#cb7-3" tabindex="-1"></a>  <span class="at">epsilon_total =</span> <span class="fl">1.0</span>,</span>
+<span id="cb7-4"><a href="#cb7-4" tabindex="-1"></a>  <span class="at">delta_total =</span> <span class="fl">1e-5</span></span>
+<span id="cb7-5"><a href="#cb7-5" tabindex="-1"></a>)</span>
+<span id="cb7-6"><a href="#cb7-6" tabindex="-1"></a></span>
+<span id="cb7-7"><a href="#cb7-7" tabindex="-1"></a><span class="fu">print</span>(budget)</span>
+<span id="cb7-8"><a href="#cb7-8" tabindex="-1"></a><span class="co">#&gt; Privacy Budget</span></span>
+<span id="cb7-9"><a href="#cb7-9" tabindex="-1"></a><span class="co">#&gt; ==============</span></span>
+<span id="cb7-10"><a href="#cb7-10" tabindex="-1"></a><span class="co">#&gt; Total:     epsilon = 1.0000, delta = 1.00e-05</span></span>
+<span id="cb7-11"><a href="#cb7-11" tabindex="-1"></a><span class="co">#&gt; Spent:     epsilon = 0.0000, delta = 0.00e+00</span></span>
+<span id="cb7-12"><a href="#cb7-12" tabindex="-1"></a><span class="co">#&gt; Remaining: epsilon = 1.0000, delta = 1.00e-05</span></span>
+<span id="cb7-13"><a href="#cb7-13" tabindex="-1"></a><span class="co">#&gt; Composition: basic</span></span>
+<span id="cb7-14"><a href="#cb7-14" tabindex="-1"></a><span class="co">#&gt; Operations executed: 0</span></span>
+<span id="cb7-15"><a href="#cb7-15" tabindex="-1"></a></span>
+<span id="cb7-16"><a href="#cb7-16" tabindex="-1"></a><span class="co"># Perform first query</span></span>
+<span id="cb7-17"><a href="#cb7-17" tabindex="-1"></a>result1 <span class="ot">&lt;-</span> city_data <span class="sc">%&gt;%</span></span>
+<span id="cb7-18"><a href="#cb7-18" tabindex="-1"></a>  <span class="fu">dp_count</span>(<span class="at">epsilon =</span> <span class="fl">0.3</span>, <span class="at">.budget =</span> budget)</span>
+<span id="cb7-19"><a href="#cb7-19" tabindex="-1"></a></span>
+<span id="cb7-20"><a href="#cb7-20" tabindex="-1"></a><span class="fu">print</span>(budget)</span>
+<span id="cb7-21"><a href="#cb7-21" tabindex="-1"></a><span class="co">#&gt; Privacy Budget</span></span>
+<span id="cb7-22"><a href="#cb7-22" tabindex="-1"></a><span class="co">#&gt; ==============</span></span>
+<span id="cb7-23"><a href="#cb7-23" tabindex="-1"></a><span class="co">#&gt; Total:     epsilon = 1.0000, delta = 1.00e-05</span></span>
+<span id="cb7-24"><a href="#cb7-24" tabindex="-1"></a><span class="co">#&gt; Spent:     epsilon = 0.0000, delta = 0.00e+00</span></span>
+<span id="cb7-25"><a href="#cb7-25" tabindex="-1"></a><span class="co">#&gt; Remaining: epsilon = 1.0000, delta = 1.00e-05</span></span>
+<span id="cb7-26"><a href="#cb7-26" tabindex="-1"></a><span class="co">#&gt; Composition: basic</span></span>
+<span id="cb7-27"><a href="#cb7-27" tabindex="-1"></a><span class="co">#&gt; Operations executed: 0</span></span>
+<span id="cb7-28"><a href="#cb7-28" tabindex="-1"></a></span>
+<span id="cb7-29"><a href="#cb7-29" tabindex="-1"></a><span class="co"># Perform second query</span></span>
+<span id="cb7-30"><a href="#cb7-30" tabindex="-1"></a>result2 <span class="ot">&lt;-</span> city_data <span class="sc">%&gt;%</span></span>
+<span id="cb7-31"><a href="#cb7-31" tabindex="-1"></a>  <span class="fu">dp_count</span>(<span class="at">epsilon =</span> <span class="fl">0.4</span>, <span class="at">group_by =</span> <span class="st">&quot;city&quot;</span>, <span class="at">.budget =</span> budget)</span>
+<span id="cb7-32"><a href="#cb7-32" tabindex="-1"></a></span>
+<span id="cb7-33"><a href="#cb7-33" tabindex="-1"></a><span class="fu">print</span>(budget)</span>
+<span id="cb7-34"><a href="#cb7-34" tabindex="-1"></a><span class="co">#&gt; Privacy Budget</span></span>
+<span id="cb7-35"><a href="#cb7-35" tabindex="-1"></a><span class="co">#&gt; ==============</span></span>
+<span id="cb7-36"><a href="#cb7-36" tabindex="-1"></a><span class="co">#&gt; Total:     epsilon = 1.0000, delta = 1.00e-05</span></span>
+<span id="cb7-37"><a href="#cb7-37" tabindex="-1"></a><span class="co">#&gt; Spent:     epsilon = 0.0000, delta = 0.00e+00</span></span>
+<span id="cb7-38"><a href="#cb7-38" tabindex="-1"></a><span class="co">#&gt; Remaining: epsilon = 1.0000, delta = 1.00e-05</span></span>
+<span id="cb7-39"><a href="#cb7-39" tabindex="-1"></a><span class="co">#&gt; Composition: basic</span></span>
+<span id="cb7-40"><a href="#cb7-40" tabindex="-1"></a><span class="co">#&gt; Operations executed: 0</span></span>
+<span id="cb7-41"><a href="#cb7-41" tabindex="-1"></a></span>
+<span id="cb7-42"><a href="#cb7-42" tabindex="-1"></a><span class="co"># Check if we have enough budget for another query</span></span>
+<span id="cb7-43"><a href="#cb7-43" tabindex="-1"></a>can_query <span class="ot">&lt;-</span> <span class="fu">check_privacy_budget</span>(budget, <span class="at">epsilon_required =</span> <span class="fl">0.5</span>)</span>
+<span id="cb7-44"><a href="#cb7-44" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">paste</span>(<span class="st">&quot;Can perform query with epsilon=0.5?&quot;</span>, can_query))</span>
+<span id="cb7-45"><a href="#cb7-45" tabindex="-1"></a><span class="co">#&gt; [1] &quot;Can perform query with epsilon=0.5? TRUE&quot;</span></span>
+<span id="cb7-46"><a href="#cb7-46" tabindex="-1"></a></span>
+<span id="cb7-47"><a href="#cb7-47" tabindex="-1"></a><span class="co"># We only have 0.3 epsilon remaining</span></span>
+<span id="cb7-48"><a href="#cb7-48" tabindex="-1"></a>can_query <span class="ot">&lt;-</span> <span class="fu">check_privacy_budget</span>(budget, <span class="at">epsilon_required =</span> <span class="fl">0.2</span>)</span>
+<span id="cb7-49"><a href="#cb7-49" tabindex="-1"></a><span class="fu">print</span>(<span class="fu">paste</span>(<span class="st">&quot;Can perform query with epsilon=0.2?&quot;</span>, can_query))</span>
+<span id="cb7-50"><a href="#cb7-50" tabindex="-1"></a><span class="co">#&gt; [1] &quot;Can perform query with epsilon=0.2? TRUE&quot;</span></span></code></pre></div>
+<div id="budget-composition" class="section level3">
+<h3>Budget Composition</h3>
+<p>The tidydp package uses <strong>basic composition</strong> by
+default, where the total privacy cost is the sum of individual query
+costs:</p>
+<p><span class="math display">\[\epsilon_{total} = \sum_{i=1}^{k}
+\epsilon_i\]</span></p>
+<p>This is a conservative approach that ensures strong privacy
+guarantees.</p>
+</div>
+</div>
+<div id="choosing-privacy-parameters" class="section level2">
+<h2>Choosing Privacy Parameters</h2>
+<div id="epsilon-ε" class="section level3">
+<h3>Epsilon (ε)</h3>
+<table>
+<colgroup>
+<col width="35%" />
+<col width="38%" />
+<col width="25%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Epsilon Value</th>
+<th>Privacy Level</th>
+<th>Use Case</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>0.01 - 0.1</td>
+<td>Very Strong</td>
+<td>Highly sensitive medical or financial data</td>
+</tr>
+<tr class="even">
+<td>0.1 - 1.0</td>
+<td>Strong</td>
+<td>Personal information, general sensitive data</td>
+</tr>
+<tr class="odd">
+<td>1.0 - 5.0</td>
+<td>Moderate</td>
+<td>Less sensitive aggregate statistics</td>
+</tr>
+<tr class="even">
+<td>5.0+</td>
+<td>Weak</td>
+<td>Public or minimally sensitive data</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="delta-δ" class="section level3">
+<h3>Delta (δ)</h3>
+<ul>
+<li>Typically set to 1/n² or 1/n³ where n is the dataset size</li>
+<li>Common values: 1e-5, 1e-6, 1e-7</li>
+<li>Should always be much smaller than 1/n</li>
+</ul>
+</div>
+<div id="data-bounds" class="section level3">
+<h3>Data Bounds</h3>
+<p>Providing accurate bounds is crucial for utility:</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a><span class="co"># Example: Impact of bounds on utility</span></span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>test_data <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">age =</span> <span class="fu">c</span>(<span class="dv">25</span>, <span class="dv">30</span>, <span class="dv">35</span>, <span class="dv">40</span>, <span class="dv">45</span>))</span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a></span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a><span class="co"># Tight bounds (accurate)</span></span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a>tight_bounds <span class="ot">&lt;-</span> test_data <span class="sc">%&gt;%</span></span>
+<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a>  <span class="fu">dp_add_noise</span>(</span>
+<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a>    <span class="at">columns =</span> <span class="st">&quot;age&quot;</span>,</span>
+<span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a>    <span class="at">epsilon =</span> <span class="fl">0.5</span>,</span>
+<span id="cb8-9"><a href="#cb8-9" tabindex="-1"></a>    <span class="at">lower =</span> <span class="fu">c</span>(<span class="at">age =</span> <span class="dv">20</span>),</span>
+<span id="cb8-10"><a href="#cb8-10" tabindex="-1"></a>    <span class="at">upper =</span> <span class="fu">c</span>(<span class="at">age =</span> <span class="dv">50</span>)</span>
+<span id="cb8-11"><a href="#cb8-11" tabindex="-1"></a>  )</span>
+<span id="cb8-12"><a href="#cb8-12" tabindex="-1"></a></span>
+<span id="cb8-13"><a href="#cb8-13" tabindex="-1"></a><span class="co"># Loose bounds (less accurate)</span></span>
+<span id="cb8-14"><a href="#cb8-14" tabindex="-1"></a>loose_bounds <span class="ot">&lt;-</span> test_data <span class="sc">%&gt;%</span></span>
+<span id="cb8-15"><a href="#cb8-15" tabindex="-1"></a>  <span class="fu">dp_add_noise</span>(</span>
+<span id="cb8-16"><a href="#cb8-16" tabindex="-1"></a>    <span class="at">columns =</span> <span class="st">&quot;age&quot;</span>,</span>
+<span id="cb8-17"><a href="#cb8-17" tabindex="-1"></a>    <span class="at">epsilon =</span> <span class="fl">0.5</span>,</span>
+<span id="cb8-18"><a href="#cb8-18" tabindex="-1"></a>    <span class="at">lower =</span> <span class="fu">c</span>(<span class="at">age =</span> <span class="dv">0</span>),</span>
+<span id="cb8-19"><a href="#cb8-19" tabindex="-1"></a>    <span class="at">upper =</span> <span class="fu">c</span>(<span class="at">age =</span> <span class="dv">100</span>)</span>
+<span id="cb8-20"><a href="#cb8-20" tabindex="-1"></a>  )</span>
+<span id="cb8-21"><a href="#cb8-21" tabindex="-1"></a></span>
+<span id="cb8-22"><a href="#cb8-22" tabindex="-1"></a><span class="co"># Compare results</span></span>
+<span id="cb8-23"><a href="#cb8-23" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
+<span id="cb8-24"><a href="#cb8-24" tabindex="-1"></a>  <span class="at">Original =</span> test_data<span class="sc">$</span>age,</span>
+<span id="cb8-25"><a href="#cb8-25" tabindex="-1"></a>  <span class="at">Tight_Bounds =</span> <span class="fu">round</span>(tight_bounds<span class="sc">$</span>age, <span class="dv">1</span>),</span>
+<span id="cb8-26"><a href="#cb8-26" tabindex="-1"></a>  <span class="at">Loose_Bounds =</span> <span class="fu">round</span>(loose_bounds<span class="sc">$</span>age, <span class="dv">1</span>)</span>
+<span id="cb8-27"><a href="#cb8-27" tabindex="-1"></a>)</span>
+<span id="cb8-28"><a href="#cb8-28" tabindex="-1"></a><span class="co">#&gt;   Original Tight_Bounds Loose_Bounds</span></span>
+<span id="cb8-29"><a href="#cb8-29" tabindex="-1"></a><span class="co">#&gt; 1       25         75.7        -86.4</span></span>
+<span id="cb8-30"><a href="#cb8-30" tabindex="-1"></a><span class="co">#&gt; 2       30         16.6         80.6</span></span>
+<span id="cb8-31"><a href="#cb8-31" tabindex="-1"></a><span class="co">#&gt; 3       35        157.7         60.0</span></span>
+<span id="cb8-32"><a href="#cb8-32" tabindex="-1"></a><span class="co">#&gt; 4       40         25.2       -465.3</span></span>
+<span id="cb8-33"><a href="#cb8-33" tabindex="-1"></a><span class="co">#&gt; 5       45         35.1        179.9</span></span></code></pre></div>
+<p>Tighter bounds lead to better utility (less noise) while maintaining
+the same privacy guarantee.</p>
+</div>
+</div>
+<div id="mechanism-selection" class="section level2">
+<h2>Mechanism Selection</h2>
+<div id="when-to-use-laplace-vs-gaussian" class="section level3">
+<h3>When to use Laplace vs Gaussian</h3>
+<p><strong>Use Laplace</strong> (default): - When you need pure
+ε-differential privacy (δ = 0) - For counting queries - When δ &gt; 0 is
+not acceptable</p>
+<p><strong>Use Gaussian</strong>: - When (ε, δ)-differential privacy is
+acceptable - Often provides better utility for the same privacy level -
+When working with continuous data and aggregates</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a><span class="co"># Compare mechanisms</span></span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>test_values <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">value =</span> <span class="fu">c</span>(<span class="dv">100</span>, <span class="dv">200</span>, <span class="dv">300</span>, <span class="dv">400</span>, <span class="dv">500</span>))</span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a></span>
+<span id="cb9-4"><a href="#cb9-4" tabindex="-1"></a><span class="co"># Laplace mechanism</span></span>
+<span id="cb9-5"><a href="#cb9-5" tabindex="-1"></a>laplace_result <span class="ot">&lt;-</span> test_values <span class="sc">%&gt;%</span></span>
+<span id="cb9-6"><a href="#cb9-6" tabindex="-1"></a>  <span class="fu">dp_add_noise</span>(</span>
+<span id="cb9-7"><a href="#cb9-7" tabindex="-1"></a>    <span class="at">columns =</span> <span class="st">&quot;value&quot;</span>,</span>
+<span id="cb9-8"><a href="#cb9-8" tabindex="-1"></a>    <span class="at">epsilon =</span> <span class="fl">0.5</span>,</span>
+<span id="cb9-9"><a href="#cb9-9" tabindex="-1"></a>    <span class="at">lower =</span> <span class="fu">c</span>(<span class="at">value =</span> <span class="dv">0</span>),</span>
+<span id="cb9-10"><a href="#cb9-10" tabindex="-1"></a>    <span class="at">upper =</span> <span class="fu">c</span>(<span class="at">value =</span> <span class="dv">1000</span>),</span>
+<span id="cb9-11"><a href="#cb9-11" tabindex="-1"></a>    <span class="at">mechanism =</span> <span class="st">&quot;laplace&quot;</span></span>
+<span id="cb9-12"><a href="#cb9-12" tabindex="-1"></a>  )</span>
+<span id="cb9-13"><a href="#cb9-13" tabindex="-1"></a></span>
+<span id="cb9-14"><a href="#cb9-14" tabindex="-1"></a><span class="co"># Gaussian mechanism</span></span>
+<span id="cb9-15"><a href="#cb9-15" tabindex="-1"></a>gaussian_result <span class="ot">&lt;-</span> test_values <span class="sc">%&gt;%</span></span>
+<span id="cb9-16"><a href="#cb9-16" tabindex="-1"></a>  <span class="fu">dp_add_noise</span>(</span>
+<span id="cb9-17"><a href="#cb9-17" tabindex="-1"></a>    <span class="at">columns =</span> <span class="st">&quot;value&quot;</span>,</span>
+<span id="cb9-18"><a href="#cb9-18" tabindex="-1"></a>    <span class="at">epsilon =</span> <span class="fl">0.5</span>,</span>
+<span id="cb9-19"><a href="#cb9-19" tabindex="-1"></a>    <span class="at">delta =</span> <span class="fl">1e-5</span>,</span>
+<span id="cb9-20"><a href="#cb9-20" tabindex="-1"></a>    <span class="at">lower =</span> <span class="fu">c</span>(<span class="at">value =</span> <span class="dv">0</span>),</span>
+<span id="cb9-21"><a href="#cb9-21" tabindex="-1"></a>    <span class="at">upper =</span> <span class="fu">c</span>(<span class="at">value =</span> <span class="dv">1000</span>),</span>
+<span id="cb9-22"><a href="#cb9-22" tabindex="-1"></a>    <span class="at">mechanism =</span> <span class="st">&quot;gaussian&quot;</span></span>
+<span id="cb9-23"><a href="#cb9-23" tabindex="-1"></a>  )</span>
+<span id="cb9-24"><a href="#cb9-24" tabindex="-1"></a></span>
+<span id="cb9-25"><a href="#cb9-25" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
+<span id="cb9-26"><a href="#cb9-26" tabindex="-1"></a>  <span class="at">Original =</span> test_values<span class="sc">$</span>value,</span>
+<span id="cb9-27"><a href="#cb9-27" tabindex="-1"></a>  <span class="at">Laplace =</span> <span class="fu">round</span>(laplace_result<span class="sc">$</span>value, <span class="dv">1</span>),</span>
+<span id="cb9-28"><a href="#cb9-28" tabindex="-1"></a>  <span class="at">Gaussian =</span> <span class="fu">round</span>(gaussian_result<span class="sc">$</span>value, <span class="dv">1</span>)</span>
+<span id="cb9-29"><a href="#cb9-29" tabindex="-1"></a>)</span>
+<span id="cb9-30"><a href="#cb9-30" tabindex="-1"></a><span class="co">#&gt;   Original Laplace Gaussian</span></span>
+<span id="cb9-31"><a href="#cb9-31" tabindex="-1"></a><span class="co">#&gt; 1      100 -1668.7  -5407.2</span></span>
+<span id="cb9-32"><a href="#cb9-32" tabindex="-1"></a><span class="co">#&gt; 2      200   950.8   1149.2</span></span>
+<span id="cb9-33"><a href="#cb9-33" tabindex="-1"></a><span class="co">#&gt; 3      300   391.7  -3991.6</span></span>
+<span id="cb9-34"><a href="#cb9-34" tabindex="-1"></a><span class="co">#&gt; 4      400  1020.9 -17116.3</span></span>
+<span id="cb9-35"><a href="#cb9-35" tabindex="-1"></a><span class="co">#&gt; 5      500  1036.1   2874.8</span></span></code></pre></div>
+</div>
+</div>
+<div id="complete-workflow-example" class="section level2">
+<h2>Complete Workflow Example</h2>
+<p>Here’s a complete example analyzing employee data while maintaining
+differential privacy:</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a><span class="co"># Create employee dataset</span></span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>employees <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a>  <span class="at">department =</span> <span class="fu">rep</span>(<span class="fu">c</span>(<span class="st">&quot;Engineering&quot;</span>, <span class="st">&quot;Sales&quot;</span>, <span class="st">&quot;Marketing&quot;</span>, <span class="st">&quot;HR&quot;</span>), <span class="at">each =</span> <span class="dv">25</span>),</span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a>  <span class="at">salary =</span> <span class="fu">c</span>(</span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a>    <span class="fu">rnorm</span>(<span class="dv">25</span>, <span class="dv">85000</span>, <span class="dv">15000</span>),  <span class="co"># Engineering</span></span>
+<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a>    <span class="fu">rnorm</span>(<span class="dv">25</span>, <span class="dv">70000</span>, <span class="dv">12000</span>),  <span class="co"># Sales</span></span>
+<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a>    <span class="fu">rnorm</span>(<span class="dv">25</span>, <span class="dv">65000</span>, <span class="dv">10000</span>),  <span class="co"># Marketing</span></span>
+<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a>    <span class="fu">rnorm</span>(<span class="dv">25</span>, <span class="dv">60000</span>, <span class="dv">8000</span>)    <span class="co"># HR</span></span>
+<span id="cb10-9"><a href="#cb10-9" tabindex="-1"></a>  ),</span>
+<span id="cb10-10"><a href="#cb10-10" tabindex="-1"></a>  <span class="at">years_experience =</span> <span class="fu">c</span>(</span>
+<span id="cb10-11"><a href="#cb10-11" tabindex="-1"></a>    <span class="fu">rpois</span>(<span class="dv">25</span>, <span class="dv">5</span>),</span>
+<span id="cb10-12"><a href="#cb10-12" tabindex="-1"></a>    <span class="fu">rpois</span>(<span class="dv">25</span>, <span class="dv">4</span>),</span>
+<span id="cb10-13"><a href="#cb10-13" tabindex="-1"></a>    <span class="fu">rpois</span>(<span class="dv">25</span>, <span class="dv">3</span>),</span>
+<span id="cb10-14"><a href="#cb10-14" tabindex="-1"></a>    <span class="fu">rpois</span>(<span class="dv">25</span>, <span class="dv">4</span>)</span>
+<span id="cb10-15"><a href="#cb10-15" tabindex="-1"></a>  )</span>
+<span id="cb10-16"><a href="#cb10-16" tabindex="-1"></a>)</span>
+<span id="cb10-17"><a href="#cb10-17" tabindex="-1"></a></span>
+<span id="cb10-18"><a href="#cb10-18" tabindex="-1"></a><span class="co"># Ensure realistic bounds</span></span>
+<span id="cb10-19"><a href="#cb10-19" tabindex="-1"></a>employees<span class="sc">$</span>salary <span class="ot">&lt;-</span> <span class="fu">pmax</span>(<span class="dv">40000</span>, <span class="fu">pmin</span>(<span class="dv">150000</span>, employees<span class="sc">$</span>salary))</span>
+<span id="cb10-20"><a href="#cb10-20" tabindex="-1"></a>employees<span class="sc">$</span>years_experience <span class="ot">&lt;-</span> <span class="fu">pmax</span>(<span class="dv">0</span>, <span class="fu">pmin</span>(<span class="dv">20</span>, employees<span class="sc">$</span>years_experience))</span>
+<span id="cb10-21"><a href="#cb10-21" tabindex="-1"></a></span>
+<span id="cb10-22"><a href="#cb10-22" tabindex="-1"></a><span class="co"># Initialize privacy budget</span></span>
+<span id="cb10-23"><a href="#cb10-23" tabindex="-1"></a>analysis_budget <span class="ot">&lt;-</span> <span class="fu">new_privacy_budget</span>(<span class="at">epsilon_total =</span> <span class="fl">2.0</span>)</span>
+<span id="cb10-24"><a href="#cb10-24" tabindex="-1"></a></span>
+<span id="cb10-25"><a href="#cb10-25" tabindex="-1"></a><span class="co"># Query 1: Count by department (epsilon = 0.5)</span></span>
+<span id="cb10-26"><a href="#cb10-26" tabindex="-1"></a>dept_counts <span class="ot">&lt;-</span> employees <span class="sc">%&gt;%</span></span>
+<span id="cb10-27"><a href="#cb10-27" tabindex="-1"></a>  <span class="fu">dp_count</span>(</span>
+<span id="cb10-28"><a href="#cb10-28" tabindex="-1"></a>    <span class="at">epsilon =</span> <span class="fl">0.5</span>,</span>
+<span id="cb10-29"><a href="#cb10-29" tabindex="-1"></a>    <span class="at">group_by =</span> <span class="st">&quot;department&quot;</span>,</span>
+<span id="cb10-30"><a href="#cb10-30" tabindex="-1"></a>    <span class="at">.budget =</span> analysis_budget</span>
+<span id="cb10-31"><a href="#cb10-31" tabindex="-1"></a>  )</span>
+<span id="cb10-32"><a href="#cb10-32" tabindex="-1"></a></span>
+<span id="cb10-33"><a href="#cb10-33" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;</span><span class="sc">\n</span><span class="st">Employee counts by department:</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb10-34"><a href="#cb10-34" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb10-35"><a href="#cb10-35" tabindex="-1"></a><span class="co">#&gt; Employee counts by department:</span></span>
+<span id="cb10-36"><a href="#cb10-36" tabindex="-1"></a><span class="fu">print</span>(dept_counts)</span>
+<span id="cb10-37"><a href="#cb10-37" tabindex="-1"></a><span class="co">#&gt;    department count</span></span>
+<span id="cb10-38"><a href="#cb10-38" tabindex="-1"></a><span class="co">#&gt; 1 Engineering    24</span></span>
+<span id="cb10-39"><a href="#cb10-39" tabindex="-1"></a><span class="co">#&gt; 2          HR    25</span></span>
+<span id="cb10-40"><a href="#cb10-40" tabindex="-1"></a><span class="co">#&gt; 3   Marketing    23</span></span>
+<span id="cb10-41"><a href="#cb10-41" tabindex="-1"></a><span class="co">#&gt; 4       Sales    28</span></span>
+<span id="cb10-42"><a href="#cb10-42" tabindex="-1"></a></span>
+<span id="cb10-43"><a href="#cb10-43" tabindex="-1"></a><span class="co"># Query 2: Average salary by department (epsilon = 0.8)</span></span>
+<span id="cb10-44"><a href="#cb10-44" tabindex="-1"></a>dept_salaries <span class="ot">&lt;-</span> employees <span class="sc">%&gt;%</span></span>
+<span id="cb10-45"><a href="#cb10-45" tabindex="-1"></a>  <span class="fu">dp_mean</span>(</span>
+<span id="cb10-46"><a href="#cb10-46" tabindex="-1"></a>    <span class="st">&quot;salary&quot;</span>,</span>
+<span id="cb10-47"><a href="#cb10-47" tabindex="-1"></a>    <span class="at">epsilon =</span> <span class="fl">0.8</span>,</span>
+<span id="cb10-48"><a href="#cb10-48" tabindex="-1"></a>    <span class="at">lower =</span> <span class="dv">40000</span>,</span>
+<span id="cb10-49"><a href="#cb10-49" tabindex="-1"></a>    <span class="at">upper =</span> <span class="dv">150000</span>,</span>
+<span id="cb10-50"><a href="#cb10-50" tabindex="-1"></a>    <span class="at">group_by =</span> <span class="st">&quot;department&quot;</span>,</span>
+<span id="cb10-51"><a href="#cb10-51" tabindex="-1"></a>    <span class="at">.budget =</span> analysis_budget</span>
+<span id="cb10-52"><a href="#cb10-52" tabindex="-1"></a>  )</span>
+<span id="cb10-53"><a href="#cb10-53" tabindex="-1"></a></span>
+<span id="cb10-54"><a href="#cb10-54" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;</span><span class="sc">\n</span><span class="st">Average salaries by department:</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb10-55"><a href="#cb10-55" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb10-56"><a href="#cb10-56" tabindex="-1"></a><span class="co">#&gt; Average salaries by department:</span></span>
+<span id="cb10-57"><a href="#cb10-57" tabindex="-1"></a><span class="fu">print</span>(dept_salaries)</span>
+<span id="cb10-58"><a href="#cb10-58" tabindex="-1"></a><span class="co">#&gt;    department salary_mean</span></span>
+<span id="cb10-59"><a href="#cb10-59" tabindex="-1"></a><span class="co">#&gt; 1 Engineering    81784.28</span></span>
+<span id="cb10-60"><a href="#cb10-60" tabindex="-1"></a><span class="co">#&gt; 2          HR    50731.66</span></span>
+<span id="cb10-61"><a href="#cb10-61" tabindex="-1"></a><span class="co">#&gt; 3   Marketing    74232.57</span></span>
+<span id="cb10-62"><a href="#cb10-62" tabindex="-1"></a><span class="co">#&gt; 4       Sales    67084.91</span></span>
+<span id="cb10-63"><a href="#cb10-63" tabindex="-1"></a></span>
+<span id="cb10-64"><a href="#cb10-64" tabindex="-1"></a><span class="co"># Query 3: Average experience (epsilon = 0.4)</span></span>
+<span id="cb10-65"><a href="#cb10-65" tabindex="-1"></a>avg_experience <span class="ot">&lt;-</span> employees <span class="sc">%&gt;%</span></span>
+<span id="cb10-66"><a href="#cb10-66" tabindex="-1"></a>  <span class="fu">dp_mean</span>(</span>
+<span id="cb10-67"><a href="#cb10-67" tabindex="-1"></a>    <span class="st">&quot;years_experience&quot;</span>,</span>
+<span id="cb10-68"><a href="#cb10-68" tabindex="-1"></a>    <span class="at">epsilon =</span> <span class="fl">0.4</span>,</span>
+<span id="cb10-69"><a href="#cb10-69" tabindex="-1"></a>    <span class="at">lower =</span> <span class="dv">0</span>,</span>
+<span id="cb10-70"><a href="#cb10-70" tabindex="-1"></a>    <span class="at">upper =</span> <span class="dv">20</span>,</span>
+<span id="cb10-71"><a href="#cb10-71" tabindex="-1"></a>    <span class="at">.budget =</span> analysis_budget</span>
+<span id="cb10-72"><a href="#cb10-72" tabindex="-1"></a>  )</span>
+<span id="cb10-73"><a href="#cb10-73" tabindex="-1"></a></span>
+<span id="cb10-74"><a href="#cb10-74" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;</span><span class="sc">\n</span><span class="st">Average years of experience:</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb10-75"><a href="#cb10-75" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb10-76"><a href="#cb10-76" tabindex="-1"></a><span class="co">#&gt; Average years of experience:</span></span>
+<span id="cb10-77"><a href="#cb10-77" tabindex="-1"></a><span class="fu">print</span>(avg_experience)</span>
+<span id="cb10-78"><a href="#cb10-78" tabindex="-1"></a><span class="co">#&gt;   years_experience_mean</span></span>
+<span id="cb10-79"><a href="#cb10-79" tabindex="-1"></a><span class="co">#&gt; 1              4.210764</span></span>
+<span id="cb10-80"><a href="#cb10-80" tabindex="-1"></a></span>
+<span id="cb10-81"><a href="#cb10-81" tabindex="-1"></a><span class="co"># Check remaining budget</span></span>
+<span id="cb10-82"><a href="#cb10-82" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">&quot;</span><span class="sc">\n</span><span class="st">Final budget status:</span><span class="sc">\n</span><span class="st">&quot;</span>)</span>
+<span id="cb10-83"><a href="#cb10-83" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb10-84"><a href="#cb10-84" tabindex="-1"></a><span class="co">#&gt; Final budget status:</span></span>
+<span id="cb10-85"><a href="#cb10-85" tabindex="-1"></a><span class="fu">print</span>(analysis_budget)</span>
+<span id="cb10-86"><a href="#cb10-86" tabindex="-1"></a><span class="co">#&gt; Privacy Budget</span></span>
+<span id="cb10-87"><a href="#cb10-87" tabindex="-1"></a><span class="co">#&gt; ==============</span></span>
+<span id="cb10-88"><a href="#cb10-88" tabindex="-1"></a><span class="co">#&gt; Total:     epsilon = 2.0000, delta = 1.00e-05</span></span>
+<span id="cb10-89"><a href="#cb10-89" tabindex="-1"></a><span class="co">#&gt; Spent:     epsilon = 0.0000, delta = 0.00e+00</span></span>
+<span id="cb10-90"><a href="#cb10-90" tabindex="-1"></a><span class="co">#&gt; Remaining: epsilon = 2.0000, delta = 1.00e-05</span></span>
+<span id="cb10-91"><a href="#cb10-91" tabindex="-1"></a><span class="co">#&gt; Composition: basic</span></span>
+<span id="cb10-92"><a href="#cb10-92" tabindex="-1"></a><span class="co">#&gt; Operations executed: 0</span></span></code></pre></div>
+</div>
+<div id="best-practices" class="section level2">
+<h2>Best Practices</h2>
+<ol style="list-style-type: decimal">
+<li><strong>Start with a clear privacy budget</strong>: Decide upfront
+how much privacy loss is acceptable</li>
+<li><strong>Use tight bounds</strong>: Provide accurate lower and upper
+bounds for better utility</li>
+<li><strong>Track your budget</strong>: Use
+<code>new_privacy_budget()</code> for multiple queries</li>
+<li><strong>Test with synthetic data</strong>: Validate your
+privacy-utility tradeoff before deploying</li>
+<li><strong>Document your choices</strong>: Record epsilon, delta, and
+bounds for reproducibility</li>
+<li><strong>Consider query sensitivity</strong>: Different queries have
+different privacy costs</li>
+<li><strong>Aggregate before privatizing</strong>: Reduce sensitivity by
+aggregating data first</li>
+</ol>
+</div>
+<div id="common-pitfalls" class="section level2">
+<h2>Common Pitfalls</h2>
+<div id="pitfall-1-repeated-queries" class="section level3">
+<h3>Pitfall 1: Repeated Queries</h3>
+<p>Don’t run the same query multiple times without accounting for
+cumulative privacy loss:</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a><span class="co"># BAD: Running same query multiple times</span></span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a><span class="cf">for</span> (i <span class="cf">in</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">10</span>) {</span>
+<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a>  result <span class="ot">&lt;-</span> data <span class="sc">%&gt;%</span> <span class="fu">dp_count</span>(<span class="at">epsilon =</span> <span class="fl">0.1</span>)</span>
+<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a>}</span>
+<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a><span class="co"># Total cost: 10 * 0.1 = 1.0 epsilon!</span></span></code></pre></div>
+</div>
+<div id="pitfall-2-ignoring-bounds" class="section level3">
+<h3>Pitfall 2: Ignoring Bounds</h3>
+<p>Not providing bounds forces the algorithm to use data-dependent
+bounds, which can leak information:</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a><span class="co"># BETTER: Provide explicit bounds</span></span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>result <span class="ot">&lt;-</span> data <span class="sc">%&gt;%</span></span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a>  <span class="fu">dp_mean</span>(<span class="st">&quot;income&quot;</span>, <span class="at">epsilon =</span> <span class="fl">0.5</span>, <span class="at">lower =</span> <span class="dv">0</span>, <span class="at">upper =</span> <span class="dv">200000</span>)</span>
+<span id="cb12-4"><a href="#cb12-4" tabindex="-1"></a></span>
+<span id="cb12-5"><a href="#cb12-5" tabindex="-1"></a><span class="co"># WORSE: Let algorithm infer bounds from data</span></span>
+<span id="cb12-6"><a href="#cb12-6" tabindex="-1"></a>result <span class="ot">&lt;-</span> data <span class="sc">%&gt;%</span></span>
+<span id="cb12-7"><a href="#cb12-7" tabindex="-1"></a>  <span class="fu">dp_mean</span>(<span class="st">&quot;income&quot;</span>, <span class="at">epsilon =</span> <span class="fl">0.5</span>)</span></code></pre></div>
+</div>
+<div id="pitfall-3-epsilon-too-large" class="section level3">
+<h3>Pitfall 3: Epsilon Too Large</h3>
+<p>Using epsilon &gt; 10 provides minimal privacy protection:</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a><span class="co"># Very weak privacy</span></span>
+<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a>weak_privacy <span class="ot">&lt;-</span> test_values <span class="sc">%&gt;%</span></span>
+<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a>  <span class="fu">dp_add_noise</span>(</span>
+<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a>    <span class="at">columns =</span> <span class="st">&quot;value&quot;</span>,</span>
+<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a>    <span class="at">epsilon =</span> <span class="dv">50</span>,  <span class="co"># Too large!</span></span>
+<span id="cb13-6"><a href="#cb13-6" tabindex="-1"></a>    <span class="at">lower =</span> <span class="fu">c</span>(<span class="at">value =</span> <span class="dv">0</span>),</span>
+<span id="cb13-7"><a href="#cb13-7" tabindex="-1"></a>    <span class="at">upper =</span> <span class="fu">c</span>(<span class="at">value =</span> <span class="dv">1000</span>)</span>
+<span id="cb13-8"><a href="#cb13-8" tabindex="-1"></a>  )</span>
+<span id="cb13-9"><a href="#cb13-9" tabindex="-1"></a></span>
+<span id="cb13-10"><a href="#cb13-10" tabindex="-1"></a><span class="co"># The noise is minimal</span></span>
+<span id="cb13-11"><a href="#cb13-11" tabindex="-1"></a><span class="fu">data.frame</span>(</span>
+<span id="cb13-12"><a href="#cb13-12" tabindex="-1"></a>  <span class="at">Original =</span> test_values<span class="sc">$</span>value,</span>
+<span id="cb13-13"><a href="#cb13-13" tabindex="-1"></a>  <span class="at">With_Noise =</span> <span class="fu">round</span>(weak_privacy<span class="sc">$</span>value, <span class="dv">1</span>),</span>
+<span id="cb13-14"><a href="#cb13-14" tabindex="-1"></a>  <span class="at">Difference =</span> <span class="fu">round</span>(<span class="fu">abs</span>(test_values<span class="sc">$</span>value <span class="sc">-</span> weak_privacy<span class="sc">$</span>value), <span class="dv">1</span>)</span>
+<span id="cb13-15"><a href="#cb13-15" tabindex="-1"></a>)</span>
+<span id="cb13-16"><a href="#cb13-16" tabindex="-1"></a><span class="co">#&gt;   Original With_Noise Difference</span></span>
+<span id="cb13-17"><a href="#cb13-17" tabindex="-1"></a><span class="co">#&gt; 1      100       95.6        4.4</span></span>
+<span id="cb13-18"><a href="#cb13-18" tabindex="-1"></a><span class="co">#&gt; 2      200      197.8        2.2</span></span>
+<span id="cb13-19"><a href="#cb13-19" tabindex="-1"></a><span class="co">#&gt; 3      300      277.2       22.8</span></span>
+<span id="cb13-20"><a href="#cb13-20" tabindex="-1"></a><span class="co">#&gt; 4      400      375.2       24.8</span></span>
+<span id="cb13-21"><a href="#cb13-21" tabindex="-1"></a><span class="co">#&gt; 5      500      475.8       24.2</span></span></code></pre></div>
+</div>
+</div>
+<div id="further-reading" class="section level2">
+<h2>Further Reading</h2>
+<ul>
+<li>Dwork, C., &amp; Roth, A. (2014). <em>The Algorithmic Foundations of
+Differential Privacy</em></li>
+<li><a href="https://www.apple.com/privacy/docs/Differential_Privacy_Overview.pdf">Differential
+Privacy Team at Apple</a></li>
+<li><a href="https://github.com/google/differential-privacy">Google’s
+Differential Privacy Library</a></li>
+<li><a href="https://opendp.org/">OpenDP Project</a></li>
+</ul>
+</div>
+<div id="getting-help" class="section level2">
+<h2>Getting Help</h2>
+<p>If you encounter issues or have questions:</p>
+<ul>
+<li>File an issue: <a href="https://github.com/ttarler/tidydp/issues">https://github.com/ttarler/tidydp/issues</a></li>
+<li>Check documentation: <code>?tidydp</code>,
+<code>?dp_add_noise</code>, <code>?dp_count</code>, etc.</li>
+<li>View examples: Run <code>example(dp_add_noise)</code></li>
+</ul>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>
